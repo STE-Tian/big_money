@@ -1,8 +1,8 @@
 # Big Money V2 规格说明书
 
-版本：V2 规格全文。代码实现范围为 P1 与 P2。  
+版本：V2 规格全文。代码实现范围为 P1、P2 与 P5。  
 日期：2026-11-27。  
-状态：P1 数据基础设施与 P2 预测研究已实现。P2 包含 Logistic 基线、LightGBM、未标注 HMM、训练期的 Purging 与 Embargo，以及一条预先登记的只做多或持有现金规则。P3–P6 仍只写在规格中：没有均值-方差动态仓位、没有 PBO/DSR 计算、没有扩展 Agent，也没有打开模拟盘或实盘。P2 的运行结果见 `docs/V2_P2_REPORT.md`。
+状态：P1 数据基础设施、P2 预测研究与 P5 研究 Agent 已实现。P2 包含 Logistic 基线、LightGBM、未标注 HMM、训练期的 Purging 与 Embargo，以及一条预先登记的只做多或持有现金规则。P3、P4、P6 仍只写在规格中：没有均值-方差动态仓位、没有 PBO/DSR 计算，也没有打开模拟盘或实盘。P5 只组织研究并引用已发表结果，不改预先登记门槛，不下单。P2 的运行结果见 `docs/V2_P2_REPORT.md`。P5 的离线报告见 `docs/V2_P5_AGENT_REPORT.md`。
 
 本文是 Big Money V2 的正式规格。V1 规格仍以仓库中的 V1 文档和 `README.md` 为准。两者冲突时：V1 回测成交与记账以 V1 代码和本文第 3 节为准；V2 研究模块以本文为准。本文中的锁定约束不得被后续实现削弱。
 
@@ -27,7 +27,7 @@ V2 把项目定义为 **Regime-Aware AI Quant System**：市场状态识别、�
 | AI 模型层 | 未标注状态概率、收益预测、波动率预测 | 只写规格 |
 | 交易决策层 | 由净收益、置信度和波动率得到 0%–100% 目标仓位 | 只写规格 |
 | 量化风险层 | 独立于交易信号的风险状态机 | 只写规格 |
-| Agent 层 | 组织研究，不直接下单、不挑选“最好看”的回测 | 只写规格 |
+| Agent 层 | 组织研究，不直接下单、不挑选“最好看”的回测 | 实现 P5 |
 
 ---
 
@@ -139,11 +139,11 @@ w_t=\operatorname{clip}\left(\frac{\hat\mu_{net,t}}{\lambda\hat\sigma_t^2},0,1\r
 
 风险状态机输出的是风险状态。执行层另行决定是否允许新交易、是否减仓。两个模块分开测试。模型看空不等于风控已经平仓；风控暂停也不需要等待模型改口。
 
-### 5.5 Agent 层（P5，不实现）
+### 5.5 Agent 层（P5，已实现）
 
-建议角色：Supervisor、Data、Feature、Alpha、Risk、Validation、Execution。最终产品是研究报告，不是订单。
+角色：Supervisor、Data、Feature、Alpha、Risk、Validation、Execution。最终产品是研究报告，不是订单。
 
-原则见第 4 节第 8 条。Agent 可以提议特征、窗口和实验设计；计算、训练、仓位、成交和风控仍由版本化的 Python 程序执行，并留下配置哈希、数据哈希和代码版本。
+原则见第 4 节第 8 条。实现在 `src/pquant/agents/p5_workflow.py`，工具白名单在 `src/pquant/agents/p5_tools.py`。默认是离线确定性模式，读取已发表的 P2 摘要，不调用外部 LLM。Agent 可以提议假设；特征、训练、仓位、成交和风控仍由已有的 Python 程序执行，并留下配置哈希、数据哈希和代码版本。它不能改预先登记参数，不能把挑出来的最好回测写成盈利策略，不能打开 `LIVE`。P3 与 P4 没有在这一层补齐。
 
 ---
 
@@ -407,7 +407,7 @@ P4 还包含 bootstrap 与压力成本测试。本轮不计算这些统计量。
 | P2 | Logistic 基线、LightGBM、HMM；训练时即做 Purging 与 Embargo | 已实现。GARCH 未拟合。见 `docs/V2_P2_REPORT.md` |
 | P3 | 组合与风险管理；仓位参数由回测决定；风控与执行分离 | 未实现 |
 | P4 | 嵌套前向滚动、Purged Validation、PBO、DSR、bootstrap、压力测试 | 未实现 |
-| P5 | Agent 研究平台：实验管理、SHAP、研究报告 | 未实现 |
+| P5 | Agent 研究平台：实验管理、SHAP、研究报告 | 已实现。离线报告见 `docs/V2_P5_AGENT_REPORT.md`。不计算 P3/P4，不下单。 |
 | P6 | 模拟盘：实时行情、模拟成交、真实账户费率参数、交易记录与影子监控 | 未实现 |
 
 P6 本身不打开 `LIVE`。只有在预登记门槛和模拟盘观察之后，才**另外**评估小额实盘。那个评估不属于 P6 的默认开关。
